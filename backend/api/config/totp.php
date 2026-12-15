@@ -6,7 +6,7 @@
 class TOTP {
     private static $period = 30;
     private static $digits = 6;
-    private static $algo = 'sha1';
+    private static $algo = 'sha256';
 
     /**
      * Generate a TOTP code for the given secret and time.

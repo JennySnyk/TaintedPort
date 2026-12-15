@@ -81,7 +81,50 @@ class WineController {
             return ['success' => false, 'message' => 'URL is required.'];
         }
 
-        $content = @file_get_contents($data['url']);
+        $safeUrl = filter_var($data['url'], FILTER_VALIDATE_URL);
+        $scheme = $safeUrl ? parse_url($safeUrl, PHP_URL_SCHEME) : null;
+
+        if ($safeUrl === false || !in_array(strtolower((string)$scheme), ['http', 'https'], true)) {
+            http_response_code(400);
+            return ['success' => false, 'message' => 'A valid http or https URL is required.'];
+        }
+
+        $allowedUrls = array_filter(array_map('trim', explode(',', (string)getenv('IMPORT_ALLOWED_URLS'))));
+        $targetUrl = null;
+        foreach ($allowedUrls as $allowedUrl) {
+            if ($allowedUrl === $safeUrl) {
+                $targetUrl = $allowedUrl;
+                break;
+            }
+        }
+
+        if ($targetUrl === null) {
+            http_response_code(400);
+            return ['success' => false, 'message' => 'URL is not allowed.'];
+        }
+
+        $trustedHost = (string)parse_url($targetUrl, PHP_URL_HOST);
+        $trustedPort = parse_url($targetUrl, PHP_URL_PORT);
+        if (!$trustedPort) {
+            $trustedPort = strtolower((string)parse_url($targetUrl, PHP_URL_SCHEME)) === 'https' ? 443 : 80;
+        }
+        $ip = gethostbyname($trustedHost);
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            http_response_code(400);
+            return ['success' => false, 'message' => 'A valid http or https URL is required.'];
+        }
+
+        $ch = curl_init($targetUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RESOLVE => [$trustedHost . ':' . $trustedPort . ':' . $ip],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        $content = curl_exec($ch);
+        curl_close($ch);
 
         if ($content === false) {
             http_response_code(400);
@@ -95,7 +138,7 @@ class WineController {
                 'success' => true,
                 'message' => 'Content fetched but is not valid JSON wine data.',
                 'raw_content' => $content,
-                'url' => $data['url']
+                'url' => $safeUrl
             ];
         }
 
@@ -103,7 +146,7 @@ class WineController {
             'success' => true,
             'message' => 'Wine data imported successfully.',
             'imported' => $wineData,
-            'url' => $data['url']
+            'url' => $safeUrl
         ];
     }
 
