@@ -10,6 +10,11 @@ export default function Footer() {
             More info
           </Link>
         </p>
+        <p className="text-zinc-500 text-sm mt-2">
+          <Link href="/newsletter" className="text-accent-purple-light hover:text-white transition-colors underline">
+            Join our wine club newsletter
+          </Link>
+        </p>
       </div>
     </footer>
   );

@@ -92,6 +92,13 @@ CREATE TABLE reviews (
     FOREIGN KEY (user_id) REFERENCES users(id),
     UNIQUE(wine_id, user_id)
 );
+
+CREATE TABLE newsletter_subscribers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    email TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
 ');
 
 // Seed wine data
