@@ -25,6 +25,7 @@ require_once __DIR__ . '/controllers/AdminController.php';
 require_once __DIR__ . '/controllers/ReviewController.php';
 require_once __DIR__ . '/controllers/PiCallbackController.php';
 require_once __DIR__ . '/controllers/ContactController.php';
+require_once __DIR__ . '/controllers/NewsletterController.php';
 
 // Parse the request URI
 $requestUri = $_SERVER['REQUEST_URI'];
@@ -44,6 +45,12 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($path === '/contact/preview' && $method === 'POST') {
     $ctrl = new ContactController();
     $ctrl->preview();
+}
+
+// Newsletter signup returns HTML, not JSON — handle before the JSON router
+if ($path === '/newsletter/subscribe' && $method === 'POST') {
+    $ctrl = new NewsletterController();
+    $ctrl->subscribe();
 }
 
 // Callback endpoint returns a GIF, not JSON — handle before the JSON router
