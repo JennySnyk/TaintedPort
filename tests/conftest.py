@@ -7,6 +7,7 @@ import requests
 
 BASE_URL = os.environ.get("TAINTEDPORT_API_URL", "http://localhost:8000")
 BACKEND_DIR = os.path.join(os.path.dirname(__file__), "..", "backend")
+DEMO_USER_SECRET = os.environ.get("TAINTEDPORT_DEMO_PASSWORD", "password123")
 
 
 def _login(email, password):
@@ -29,17 +30,17 @@ def reset_db():
 
 @pytest.fixture(scope="session")
 def joe_token():
-    return _login("joe@example.com", "password123")
+    return _login("joe@example.com", DEMO_USER_SECRET)
 
 
 @pytest.fixture(scope="session")
 def jane_token():
-    return _login("jane@example.com", "password123")
+    return _login("jane@example.com", DEMO_USER_SECRET)
 
 
 @pytest.fixture(scope="session")
 def admin_token():
-    return _login("admin@example.com", "password123")
+    return _login("admin@example.com", DEMO_USER_SECRET)
 
 
 @pytest.fixture
@@ -64,7 +65,7 @@ def fresh_user(base_url):
     payload = {
         "name": f"Test User {uid}",
         "email": f"test_{uid}@example.com",
-        "password": "password123",
+        "password": DEMO_USER_SECRET,
     }
     r = requests.post(f"{base_url}/auth/register", json=payload)
     data = r.json()

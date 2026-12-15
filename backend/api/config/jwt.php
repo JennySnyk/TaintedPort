@@ -1,9 +1,16 @@
 <?php
 
 class JWT {
-    private static $secret = 'pTg7Kz9mQxR4vL2wN8jF5dY1hA6cB3eS0uI';
     private static $algo = 'HS256';
     private static $expiry = 604800; // 7 days in seconds
+
+    private static function secret() {
+        $secret = getenv('JWT_SECRET');
+        if ($secret === false || $secret === '') {
+            throw new RuntimeException('JWT_SECRET is not configured');
+        }
+        return $secret;
+    }
 
     public static function encode($payload) {
         $header = self::base64UrlEncode(json_encode([
@@ -16,7 +23,7 @@ class JWT {
         $payloadEncoded = self::base64UrlEncode(json_encode($payload));
 
         $signature = self::base64UrlEncode(
-            hash_hmac('sha256', "$header.$payloadEncoded", self::$secret, true)
+            hash_hmac('sha256', "$header.$payloadEncoded", self::secret(), true)
         );
 
         return "$header.$payloadEncoded.$signature";
@@ -41,7 +48,7 @@ class JWT {
         }
 
         $validSignature = self::base64UrlEncode(
-            hash_hmac('sha256', "$header.$payload", self::$secret, true)
+            hash_hmac('sha256', "$header.$payload", self::secret(), true)
         );
 
         if ($signature !== $validSignature) {

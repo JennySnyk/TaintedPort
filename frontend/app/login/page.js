@@ -57,8 +57,11 @@ function LoginContent() {
       }
 
       if (result.redirect_url) {
-        window.location.href = result.redirect_url;
-        return;
+        const target = new URL(String(result.redirect_url), window.location.origin);
+        if (target.origin === window.location.origin) {
+          router.push(target.pathname + target.search + target.hash);
+          return;
+        }
       }
       router.push('/wines');
     } catch (err) {

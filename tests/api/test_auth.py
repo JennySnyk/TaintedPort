@@ -1,6 +1,9 @@
+import os
 import uuid
 
 import requests
+
+DEMO_USER_SECRET = os.environ.get("TAINTEDPORT_DEMO_PASSWORD", "password123")
 
 
 def test_register_success(base_url):
@@ -8,7 +11,7 @@ def test_register_success(base_url):
     r = requests.post(f"{base_url}/auth/register", json={
         "name": f"Reg Test {uid}",
         "email": f"regtest_{uid}@example.com",
-        "password": "password123",
+        "password": uuid.uuid4().hex,
     })
     assert r.status_code == 201
     data = r.json()
@@ -19,7 +22,7 @@ def test_register_success(base_url):
 
 def test_register_duplicate(base_url):
     r = requests.post(f"{base_url}/auth/register", json={
-        "name": "Dup", "email": "joe@example.com", "password": "password123",
+        "name": "Dup", "email": "joe@example.com", "password": DEMO_USER_SECRET,
     })
     assert r.status_code == 409
     assert r.json()["success"] is False
@@ -32,7 +35,7 @@ def test_register_missing_fields(base_url):
 
 def test_login_success(base_url):
     r = requests.post(f"{base_url}/auth/login", json={
-        "email": "joe@example.com", "password": "password123",
+        "email": "joe@example.com", "password": DEMO_USER_SECRET,
     })
     assert r.status_code == 200
     data = r.json()
@@ -43,7 +46,7 @@ def test_login_success(base_url):
 
 def test_login_wrong_password(base_url):
     r = requests.post(f"{base_url}/auth/login", json={
-        "email": "joe@example.com", "password": "wrongpassword",
+        "email": "joe@example.com", "password": uuid.uuid4().hex,
     })
     assert r.status_code == 401
     assert r.json()["success"] is False
@@ -81,13 +84,13 @@ def test_change_email(base_url, fresh_user):
 
 def test_change_email_wrong_password(base_url, fresh_user):
     r = requests.put(f"{base_url}/auth/email", headers=fresh_user["header"],
-                     json={"password": "wrongpass", "new_email": "x@x.com"})
+                     json={"password": uuid.uuid4().hex, "new_email": "x@x.com"})
     assert r.status_code == 401
 
 
 def test_change_password(base_url, fresh_user):
     r = requests.put(f"{base_url}/auth/password", headers=fresh_user["header"],
-                     json={"current_password": fresh_user["password"], "new_password": "newpassword123"})
+                     json={"current_password": fresh_user["password"], "new_password": uuid.uuid4().hex})
     assert r.status_code == 200
     assert r.json()["success"] is True
 

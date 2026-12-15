@@ -267,7 +267,7 @@ class AuthController {
         $otpauthUri = 'otpauth://totp/' . rawurlencode($issuer) . ':' . rawurlencode($email)
             . '?secret=' . $secret
             . '&issuer=' . rawurlencode($issuer)
-            . '&digits=6&period=30&algorithm=SHA1';
+            . '&digits=6&period=30&algorithm=SHA256';
 
         return [
             'success' => true,
