@@ -57,7 +57,13 @@ function LoginContent() {
       }
 
       if (result.redirect_url) {
-        window.location.href = result.redirect_url;
+        const target = new URL(String(result.redirect_url), window.location.origin);
+        if (target.origin === window.location.origin) {
+          const safePath = '/' + (target.pathname + target.search + target.hash).replace(/^[/\\]+/, '');
+          window.location.href = safePath;
+          return;
+        }
+        router.push('/wines');
         return;
       }
       router.push('/wines');

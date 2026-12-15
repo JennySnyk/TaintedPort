@@ -314,7 +314,7 @@ foreach ($wines as $w) {
 }
 
 // Create demo users
-$demoHash = password_hash('password123', PASSWORD_BCRYPT);
+$demoHash = password_hash(getenv('TAINTEDPORT_DEMO_PASSWORD') ?: 'password123', PASSWORD_BCRYPT);
 
 $stmt = $db->prepare('INSERT INTO users (name, email, password_hash) VALUES (:name, :email, :hash)');
 $stmt->bindValue(':name', 'Joe Silva', SQLITE3_TEXT);
