@@ -81,7 +81,42 @@ class WineController {
             return ['success' => false, 'message' => 'URL is required.'];
         }
 
-        $content = @file_get_contents($data['url']);
+        $safeUrl = filter_var($data['url'], FILTER_VALIDATE_URL);
+        $scheme = $safeUrl !== false ? parse_url($safeUrl, PHP_URL_SCHEME) : null;
+
+        if ($safeUrl === false || !in_array(strtolower((string)$scheme), ['http', 'https'], true)) {
+            http_response_code(400);
+            return ['success' => false, 'message' => 'A valid http or https URL is required.'];
+        }
+
+        $requestedHost = (string)parse_url($safeUrl, PHP_URL_HOST);
+        $allowedHosts = array_filter(array_map('trim', explode(',', (string)getenv('WINE_IMPORT_ALLOWED_HOSTS'))));
+        $trustedHost = null;
+        foreach ($allowedHosts as $allowedHost) {
+            if (strcasecmp($allowedHost, $requestedHost) === 0) {
+                $trustedHost = $allowedHost;
+                break;
+            }
+        }
+
+        if ($trustedHost === null) {
+            http_response_code(400);
+            return ['success' => false, 'message' => 'URL host is not allowed.'];
+        }
+
+        $requestedPath = (string)parse_url($safeUrl, PHP_URL_PATH);
+        $encodedPath = implode('/', array_map('rawurlencode', explode('/', $requestedPath)));
+        $trustedScheme = strtolower((string)$scheme) === 'https' ? 'https' : 'http';
+        $targetUrl = $trustedScheme . '://' . $trustedHost . $encodedPath;
+
+        $ch = curl_init($targetUrl);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        $content = curl_exec($ch);
+        curl_close($ch);
 
         if ($content === false) {
             http_response_code(400);

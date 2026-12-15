@@ -1,4 +1,5 @@
 import os
+import secrets
 import subprocess
 import uuid
 
@@ -7,6 +8,8 @@ import requests
 
 BASE_URL = os.environ.get("TAINTEDPORT_API_URL", "http://localhost:8000")
 BACKEND_DIR = os.path.join(os.path.dirname(__file__), "..", "backend")
+DEMO_PASSWORD = os.environ.get("TAINTEDPORT_DEMO_PASSWORD") or secrets.token_urlsafe(16)
+SETUP_ENV = {**os.environ, "TAINTEDPORT_DEMO_PASSWORD": DEMO_PASSWORD}
 
 
 def _login(email, password):
@@ -19,27 +22,32 @@ def base_url():
     return BASE_URL
 
 
+@pytest.fixture(scope="session")
+def demo_password():
+    return DEMO_PASSWORD
+
+
 @pytest.fixture(scope="session", autouse=True)
 def reset_db():
     """Reset the database once before the entire test session."""
-    subprocess.run(["php", "setup_db.php"], cwd=BACKEND_DIR, check=True, capture_output=True)
+    subprocess.run(["php", "setup_db.php"], cwd=BACKEND_DIR, check=True, capture_output=True, env=SETUP_ENV)
     yield
-    subprocess.run(["php", "setup_db.php"], cwd=BACKEND_DIR, check=True, capture_output=True)
+    subprocess.run(["php", "setup_db.php"], cwd=BACKEND_DIR, check=True, capture_output=True, env=SETUP_ENV)
 
 
 @pytest.fixture(scope="session")
 def joe_token():
-    return _login("joe@example.com", "password123")
+    return _login("joe@example.com", DEMO_PASSWORD)
 
 
 @pytest.fixture(scope="session")
 def jane_token():
-    return _login("jane@example.com", "password123")
+    return _login("jane@example.com", DEMO_PASSWORD)
 
 
 @pytest.fixture(scope="session")
 def admin_token():
-    return _login("admin@example.com", "password123")
+    return _login("admin@example.com", DEMO_PASSWORD)
 
 
 @pytest.fixture
@@ -64,7 +72,7 @@ def fresh_user(base_url):
     payload = {
         "name": f"Test User {uid}",
         "email": f"test_{uid}@example.com",
-        "password": "password123",
+        "password": DEMO_PASSWORD,
     }
     r = requests.post(f"{base_url}/auth/register", json=payload)
     data = r.json()
