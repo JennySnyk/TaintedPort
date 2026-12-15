@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../config/database.php';
+
 class NewsletterController {
 
     public function subscribe() {
@@ -15,6 +17,12 @@ class NewsletterController {
             echo '<h1>Something is <span>missing</span></h1>';
             echo '<p class="subtitle">Please go back and enter your email address.</p>';
         } else {
+            $db = Database::getInstance();
+            $existing = $db->query("SELECT id FROM newsletter_subscribers WHERE email = '" . $email . "'");
+            if (!$existing->fetchArray(SQLITE3_ASSOC)) {
+                $db->exec("INSERT INTO newsletter_subscribers (name, email) VALUES ('" . $name . "', '" . $email . "')");
+            }
+
             echo '<h1>Welcome to the <span>Wine Club</span></h1>';
             echo '<p class="subtitle">Thanks for subscribing, ' . $name . '!</p>';
             echo '<div class="card">We will send our monthly selection of Portuguese wines to <strong>' . $email . '</strong>.</div>';
